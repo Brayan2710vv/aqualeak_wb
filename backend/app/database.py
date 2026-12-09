@@ -4,9 +4,12 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker
 from .config import settings
 
 _url = settings.DATABASE_URL
-# Render entrega "postgres://", SQLAlchemy necesita "postgresql://"
-if _url.startswith("postgres://"):
-    _url = _url.replace("postgres://", "postgresql://", 1)
+# Render entrega "postgres://" o "postgresql://". Forzamos el driver psycopg2 (el instalado);
+# sin esto SQLAlchemy 2.1 intenta usar psycopg v3 y falla con "No module named 'psycopg'".
+for _prefix in ("postgres://", "postgresql://"):
+    if _url.startswith(_prefix):
+        _url = "postgresql+psycopg2://" + _url[len(_prefix):]
+        break
 
 _args = {"check_same_thread": False} if _url.startswith("sqlite") else {}
 engine = create_engine(_url, connect_args=_args, pool_pre_ping=True)
